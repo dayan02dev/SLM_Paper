@@ -1,0 +1,21 @@
+# ClinicalBERT configuration for clinical NER
+# Table 3: ClinicalBERT F1=0.887 NCBI, 0.815 BC5CDR
+
+model:
+  name: "emilyalsentzer/Bio_ClinicalBERT"
+  num_labels: 9
+  max_seq_length: 256
+  dropout: 0.1
+  task_type: "ner"
+
+training:
+  learning_rate: 2.0e-5
+  batch_size: 16
+  epochs: 3
+  weight_decay: 0.01
+  warmup_ratio: 0.1
+  max_grad_norm: 1.0
+  fp16: true
+  seed: 42
+  early_stopping_patience: 3
+  early_stopping_metric: "f1"

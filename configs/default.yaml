@@ -1,0 +1,95 @@
+# Default configuration for Medical SLM + OCR Pipeline
+# Based on paper recommendations (Tables 5, 6, 8, 9)
+
+model:
+  name: "microsoft/BiomedNLP-PubMedBERT-base-uncased-abstract-fulltext"
+  num_labels: 9  # BIO labels for medical NER
+  max_seq_length: 256
+  dropout: 0.1
+  task_type: "ner"
+
+training:
+  # Table 9: Recommended Hyperparameters
+  learning_rate: 2.0e-5      # Most common: 2e-5
+  batch_size: 16              # Most common: 16
+  epochs: 3                   # Most common: 3
+  weight_decay: 0.01          # Standard
+  warmup_ratio: 0.1           # 10% of total steps
+  max_grad_norm: 1.0          # Standard
+  optimizer: "adam"
+  adam_betas: [0.9, 0.999]
+  adam_epsilon: 1.0e-8
+  fp16: true
+  seed: 42
+  early_stopping_patience: 3
+  early_stopping_metric: "f1"
+  gradient_accumulation_steps: 1
+
+ocr:
+  engines:
+    - "paddleocr"
+    - "trocr"
+    - "tesseract"
+  voting_strategy: "weighted_majority"
+  confidence_threshold: 0.8
+  preprocessing:
+    # Table 6: Preprocessing Techniques
+    dpi: 300                        # 10-20% accuracy gain
+    binarization: "otsu"            # 5-15% gain
+    denoise: true                   # 3-8% gain (h=10, template=7)
+    deskew: true                    # 5-15% gain (>2° threshold)
+    clahe: true                     # 5-10% gain (clip=2.0, tile=8x8)
+    denoise_h: 10
+    denoise_template_window: 7
+    clahe_clip_limit: 2.0
+    clahe_tile_grid_size: [8, 8]
+    deskew_angle_threshold: 2.0
+
+evaluation:
+  metrics:
+    - "f1"
+    - "precision"
+    - "recall"
+    - "mcc"
+    - "auprc"
+    - "auroc"
+    - "sensitivity"
+    - "specificity"
+    - "brier_score"
+  clinical_thresholds:
+    # Table 8: Accuracy Requirements
+    diagnosis_sensitivity: 0.95     # Clinical Diagnosis: >95%
+    diagnosis_specificity: 0.95
+    screening_sensitivity: 0.98     # Critical Care: >98%
+    ocr_exact_match: 0.95           # OCR: >95% critical fields
+    ocr_cer_printed: 0.05           # <5% CER printed
+    ocr_cer_handwritten: 0.20       # <20% CER handwritten
+    mcc_threshold: 0.7              # Multi-class: MCC >0.7
+    brier_threshold: 0.15           # Risk prediction: Brier <0.15
+
+deidentification:
+  method: "hybrid"
+  phi_types:
+    - "NAME"
+    - "DATE"
+    - "PHONE"
+    - "FAX"
+    - "EMAIL"
+    - "SSN"
+    - "MRN"
+    - "ACCOUNT"
+    - "LICENSE"
+    - "VEHICLE"
+    - "DEVICE"
+    - "URL"
+    - "IP"
+    - "BIOMETRIC"
+    - "PHOTO"
+    - "AGE"
+    - "LOCATION"
+    - "ZIP"
+  replacement_strategy: "token"
+
+output_dir: "outputs"
+data_dir: "data"
+device: "auto"
